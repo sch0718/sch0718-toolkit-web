@@ -6,7 +6,7 @@
 
 ## 번들러 없는 소비자
 
-belorn·eastern-tactics는 번들러 없이 `site/`를 그대로 배포한다. 그래서 브라우저 진입점은 모두 **상대 경로 import만 쓰는 ESM**(외부 패키지 import 없음)으로 만든다. 소비자는 `node_modules/@sch0718/<패키지>/dist/*.js`를 `site/` 아래 폴더로 복사해 상대 경로로 들여온다(belorn `build-site.sh:45-48`이 firebase-session을 복사하는 방식과 같다). 오프라인 목록이 `vendor/`를 빼므로, 오프라인에서도 필요한 파일(offline-pack, sfx-synth의 `render` 쪽)은 `vendor/`가 아닌 곳(예: `site/lib/<패키지>/`)에 둔다고 인계 메모에 적는다.
+belorn·eastern-tactics는 번들러 없이 `site/`를 그대로 배포한다. 그래서 브라우저 진입점은 모두 **상대 경로 import만 쓰는 ESM**(외부 패키지 import 없음)으로 만든다. 소비자는 `node_modules/@sch0718/<패키지>/dist/*.js`를 `site/` 아래 폴더로 복사해 상대 경로로 들여온다(belorn `build-site.sh:45-48`이 firebase-session을 복사하는 방식과 같다). 오프라인 목록이 `vendor/`를 빼므로, 오프라인에서도 필요한 파일(offline-pack, sfx-synth의 `render` 쪽)은 `vendor/`가 아닌 곳(예: `site/lib/<패키지>/`)에 둔다고 인계 메모에 적는다. 또 belorn은 D1 설정이 없으면 `npm ci`를 건너뛰고 정적 빌드만 하므로(`deploy.yml:43-63`, `scripts/deploy.sh:8-18`), 정적 전용 배포에서도 패키지를 설치하도록 바꾼다는 것도 인계 메모 항목이다.
 
 ## 1. 새 `@sch0718/offline-pack`
 
@@ -50,7 +50,7 @@ createOfflinePack({ prefix, hashHeader, sw?: 'sw.js', onProgress? }): {
 ```
 
 - 진행: `onProgress({done, total, bytes, size, failed})`를 시작·20개마다·끝에 부른다. UI 문구는 게임에 둔다.
-- 목록 검사: eastern-tactics의 행 검사(경로에 `:\?#`·`.`·`..`·빈 조각 금지, 해시 12자 16진, 바이트 정수)를 쓴다. `version`은 빈 문자열이 아닌 문자열이면 된다(belorn은 커밋 SHA라 12자 규칙을 걸지 않는다).
+- 목록 검사: eastern-tactics의 행 검사(경로에 `:\?#`·`.`·`..`·빈 조각 금지, 해시 12자 16진, 바이트 정수)를 쓴다. 파일이 하나도 없는 목록은 거절한다(빈 판이 받은 판을 바꾸지 않게). `version`은 빈 문자열이 아닌 문자열이면 된다(belorn은 커밋 SHA라 12자 규칙을 걸지 않는다).
 - 파일 하나: 새 캐시에 같은 해시가 있으면 건너뜀 → 옛 판 캐시에 같은 해시가 있으면 복사 → `fetch(no-store, 120초 제한)`, `ok`가 아니거나 SHA-1 앞 12자가 다르면 실패(와이파이 로그인 페이지 막기). 리디렉션은 따라가고 원래 경로를 키로 둔다. `content-encoding`·`content-length`·`transfer-encoding` 헤더를 지우고 해시 헤더를 붙인다. belorn의 `index.html`→`./` 특별 처리와 `redirected` 검사는 해시 검사로 충분해 뺀다.
 - 받기 순서(eastern-tactics): `navigator.storage.persist()` 시도, 6개 동시, 실패가 하나라도 있으면 상태를 바꾸지 않고 `false`. 워커 등록 후 **방금 등록한 워커가 켜질 때까지** 10초 기다림(`reg.installing ?? reg.waiting`이 있으면 그 워커가 `activated`가 될 때까지, 없으면 `reg.active`가 있을 때 성공. eastern-tactics `enableWorker()`는 `reg.active`가 있으면 새 워커를 기다리지 않고 바로 성공하므로 이 순서로 바꾼다), 판 캐시가 아직 있는지 확인, 메타 `state` 기록(판을 바꾸는 유일한 순간), 옛 판 캐시 삭제.
 - 여러 탭: `navigator.locks`가 있으면 `<prefix>lock` 이름으로 받기·지우기를 묶는다(없으면 그냥 실행). 이름을 옵션으로 받지 않는다.
@@ -62,7 +62,7 @@ createOfflinePack({ prefix, hashHeader, sw?: 'sw.js', onProgress? }): {
 
 - 두 게임의 `sfx-synth.js`(주석 1·3행만 다름)를 TypeScript로 옮긴다: `render`, `rng`, `edit`, `NEUTRAL`, `isNeutral`. 소리 정의 타입(`Sound`, `Layer`)은 plinkfx `src/core/types.ts`에서 옮긴다.
 - `/presets`: `CATS`, `PRESETS`(274개). 데이터는 belorn ESM 판을 그대로.
-- 인계 메모 항목: 프리셋(`dist/presets.js`)은 `site/lib/`가 아니라 관리자 전용·오프라인 목록 밖인 `editor/` 아래에 복사한다(`lib/`에는 `render` 쪽 파일만). eastern-tactics는 지금 프리셋을 클래식 Blob 스크립트로 실행하므로(`src/editor-entry.js:26-48`) ESM을 읽도록 로딩을 바꾼다(예: module Blob `import()`).
+- 인계 메모 항목: 프리셋(`dist/presets.js`)은 `site/lib/`가 아니라 관리자 전용·오프라인 목록 밖인 `editor/` 아래에 복사한다(`lib/`에는 `render` 쪽 파일만). eastern-tactics는 지금 프리셋을 클래식 Blob 스크립트로 실행하므로(`src/editor-entry.js:26-48`) ESM을 읽도록 로딩을 바꾼다: 인증 헤더를 붙인 지금 요청으로 받아 Blob에서 `import()`하고, 돌려받은 `CATS`·`PRESETS`를 `RM_EDITOR.sfxPresets`에 넣은 뒤 `editor.js`를 실행한다(`editor/editor.js:1-4`가 시작하자마자 그 전역을 읽는다).
 - **출처·라이선스:** plinkfx(github.com/maximilianfeix/plinkfx, 커밋 7e5f6a4 = npm `plinkfx@0.3.0`, 별 165, 2026-12-13 확인). 코드는 MIT(재배포 허용, 저작권·허가 문구 유지 조건), 소리 정의는 CC0 1.0. 소스 머리말에 MIT 전문을 두고, 패키지에 `THIRD_PARTY_NOTICES.md`(MIT 전문·CC0 표기)를 넣어 `files`에 포함한다.
 - **plinkfx를 의존하지 않는 이유(README에 적음):** 게임이 번들러 없이 파일 하나를 복사해 쓰는데 의존을 두면 bare import가 생긴다. 다섯 노브 `edit`(plinkfx `gallery/edit.ts`)는 npm에 없다. 합성 결과가 바뀌면 저장된 효과음 소리가 달라지므로 7e5f6a4에 고정한다.
 - 크기 한도: `render`만 가져올 때 한도를 `.size-limit.json`에 둔다. 프리셋은 에디터 전용이라 한도를 두지 않는다.
@@ -116,7 +116,7 @@ beforeNotify?: (version: string) => Promise<boolean>
 
 - `defaultDeps(fetchImpl = fetch)`: `{ now, fetch, random, uuid, certs: googleCerts(fetch), socialKeys: socialKeys(fetch), log }`. 인증서 캐시를 살리려면 isolate당 한 번(모듈 최상위) 부르라고 문서에 적는다.
 - `errorResponse(err, log?)`: `HttpError` → `json(status, errorBody(code, extra))`, `CertsUnavailableError` → 503 `certs-unavailable`, 그 밖 → `log?.(이름)` 후 500 `internal`. belorn은 지금 503 `unavailable`이라 2단계에서 바뀐다(인계 메모에 적음).
-- `parseAdminAccounts(raw)`: 쉼표 목록 → `Set`. 항목 정규화 `normalizeAccount`: `kakao:`·`naver:`는 공급자만 소문자, `google:<이메일>`과 접두어 없는 이메일은 소문자. `isAdmin(raw, account)`는 같은 정규화로 비교한다. belorn(접두어 없는 이메일)·eastern-tactics(`google:` 접두어) 둘 다 같은 함수로 된다.
+- `parseAdminAccounts(raw)`: 쉼표 목록 → `Set`. 항목 정규화 `normalizeAccount`: 콜론 앞뒤를 각각 `trim`하고, `kakao:`·`naver:`는 공급자만 소문자(계정 ID 대소문자 보존), `google:<이메일>`과 접두어 없는 이메일은 소문자. `isAdmin(raw, account)`는 같은 정규화로 비교한다. belorn(접두어 없는 이메일)·eastern-tactics(`google:` 접두어) 둘 다 같은 함수로 된다. eastern-tactics 검사 입력 ` KaKao : dev-admin `을 회귀 시험에 쓴다.
 - `sessionAuthFromEnv(env, deps, options)`: `env`의 `DB`, `FIREBASE_PROJECT_ID`, `ALLOWED_EMAILS`, `ALLOWED_ACCOUNTS`, `KAKAO_*`, `NAVER_*`(앞뒤 공백 제거)와 `deps`로 `createSessionAuth`+`socialLoginOptions`를 만든다. `options`: `sessionHeader`(필수), `redirectUris`(필수), `fake?`(`{keys, fetch, clientIds, clientSecret}`: 개발용 가짜 로그인), 그리고 `createSessionAuth` 옵션 중 `defaultLabel`·`socialProfile`·`googleSessionOnly`·`isAllowed` 덮어쓰기. 허용 목록은 열지 않는다: `ALLOWED_EMAILS`·`ALLOWED_ACCOUNTS`를 그대로 넘기고(패키지 기본: 빈 목록은 거절), `isAllowed`는 호출자가 줄 때만 쓴다. landmark의 「둘 다 미정의면 공개」, belorn·eastern-tactics의 `() => true`, gazua의 `allowMember`는 호출자가 넘긴다. `DB` 검사는 하지 않는다(landmark·eastern-tactics는 라우터가 먼저 검사한다. 도우미가 던지면 gazua `handler.ts:155`처럼 인자 자리에서 부르는 곳은 오류 변환 밖에서 터진다).
 - 제공자 설정 공개(`providersFor` 등)·계정 이름 정하기는 소비자마다 달라 넣지 않는다.
 - 크기 한도: 새 함수는 기존 `/worker` 한도 항목에 넣지 않고(이미 쓰는 서비스 번들 그대로), 한도 초과 시에만 조정.
