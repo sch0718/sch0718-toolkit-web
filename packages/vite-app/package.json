@@ -20,6 +20,10 @@
       "types": "./dist/appVersion.d.ts",
       "default": "./dist/appVersion.js"
     },
+    "./version": {
+      "types": "./dist/version.d.ts",
+      "default": "./dist/version.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -38,6 +42,9 @@
     "registry": "https://npm.pkg.github.com"
   },
   "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    },
     "vite-plugin-pwa": {
       "optional": true
     }
