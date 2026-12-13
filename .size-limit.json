@@ -53,18 +53,18 @@
     "name": "@sch0718/offline-pack",
     "path": "packages/offline-pack/dist/index.js",
     "import": "{ createOfflinePack }",
-    "limit": "3 kB"
+    "limit": "1.9 kB"
   },
   {
     "name": "@sch0718/offline-pack/sw",
     "path": "packages/offline-pack/dist/sw.js",
     "import": "{ serveOffline }",
-    "limit": "1 kB"
+    "limit": "450 B"
   },
   {
     "name": "@sch0718/sfx-synth",
     "path": "packages/sfx-synth/dist/index.js",
     "import": "{ render }",
-    "limit": "4 kB"
+    "limit": "2.3 kB"
   }
 ]
