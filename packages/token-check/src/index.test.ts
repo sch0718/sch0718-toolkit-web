@@ -39,6 +39,12 @@ const CSS = `
 describe('readTokenBlocks', () => {
   const blocks = readTokenBlocks(CSS);
 
+  it('파일 첫머리 @import 뒤의 :root도 라이트로 읽는다', () => {
+    expect(
+      readTokenBlocks("@import 'pretendard/dist/web/static/pretendard.css';\n" + CSS).light,
+    ).toEqual(blocks.light);
+  });
+
   it('맨 위 :root만 라이트로 읽고, 주석과 다른 @media·클래스 블록은 뺀다', () => {
     expect(blocks.light).toEqual({
       bg: '#f6f7f9',

@@ -10,7 +10,7 @@ import { writeOfflineList } from '@sch0718/offline-pack/build';
 await writeOfflineList({ dir: 'site', skip: /^(?:offline\.json$|sw\.js$|editor\/)|(?:^|\/)\./ });
 ```
 
-사이트에 `dist/index.js`, `dist/list.js`, `dist/sw.js`를 같은 폴더로 복사합니다. 페이지에서 받은 판이 있을 때 워커를 다시 등록합니다. 페이지와 `sw.js`는 워커 범위의 루트에 둡니다. 캐시 키를 페이지는 문서 주소로, 워커는 등록 범위로 만들기 때문입니다.
+사이트에 `dist/index.js`, `dist/list.js`, `dist/sw-classic.js`와 `LICENSE`를 같은 폴더로 복사합니다(번들러 없이 쓸 때도 `LICENSE`를 함께 둡니다). 페이지에서 받은 판이 있을 때 워커를 다시 등록합니다. 페이지와 `sw.js`는 워커 범위의 루트에 둡니다. 캐시 키를 페이지는 문서 주소로, 워커는 등록 범위로 만들기 때문입니다.
 
 ```js
 import { createOfflinePack } from './lib/offline-pack/index.js';
@@ -19,10 +19,10 @@ const offline = createOfflinePack({ prefix: 'game-offline-', hashHeader: 'x-game
 if (await offline.state()) await offline.register();
 ```
 
-`sw.js`에서 같은 캐시 접두어를 쓰고 온라인으로 처리할 경로를 지정합니다.
+`sw.js`는 클래식 워커로 등록합니다. 받아 둔 기기의 옛 페이지가 같은 `sw.js`를 클래식으로 등록하므로, 여기에 `import`를 쓰면 평가가 실패해 옛 판에 멈춥니다. `importScripts`로 `sw-classic.js`(전역 `serveOffline`)를 읽고, 같은 캐시 접두어와 온라인으로 처리할 경로를 지정합니다. `pass`는 사이트마다 다릅니다(로그인·API·관리자 파일 등).
 
 ```js
-import { serveOffline } from './lib/offline-pack/sw.js';
+importScripts('./lib/offline-pack/sw-classic.js');
 
 serveOffline({ prefix: 'game-offline-', pass: /^(?:api\/|offline\.json$|sw\.js$)/ });
 ```

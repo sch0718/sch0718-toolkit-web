@@ -12,14 +12,14 @@ export interface TokenBlocks {
 
 const COMMENT = /\/\*[\s\S]*?\*\//g;
 const QUOTE = `['"]`;
-// 맨 위 :root만 라이트다. @media 안의 :root(예: 600px 이상 --gutter)는 바로 앞 글자가 '{'라 잡히지 않는다.
-const LIGHT = /(?:^|\})\s*:root\s*\{([^}]*)\}/g;
+// 맨 위 :root만 라이트다(앞에 `@import …;`가 있어도 된다). @media 안의 :root(예: 600px 이상 --gutter)는 바로 앞 글자가 '{'라 잡히지 않는다.
+const LIGHT = /(?:^|[};])\s*:root\s*\{([^}]*)\}/g;
 const DARK_AUTO = new RegExp(
   String.raw`@media\s*\(\s*prefers-color-scheme\s*:\s*dark\s*\)\s*\{\s*:root:not\(\[data-theme=${QUOTE}light${QUOTE}\]\)\s*\{([^}]*)\}`,
   'g',
 );
 const DARK_FIXED = new RegExp(
-  String.raw`(?:^|\})\s*:root\[data-theme=${QUOTE}dark${QUOTE}\]\s*\{([^}]*)\}`,
+  String.raw`(?:^|[};])\s*:root\[data-theme=${QUOTE}dark${QUOTE}\]\s*\{([^}]*)\}`,
   'g',
 );
 
