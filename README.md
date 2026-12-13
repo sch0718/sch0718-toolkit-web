@@ -1,6 +1,6 @@
 # sch0718-toolkit-web
 
-여러 웹 서비스(랜드마크, 가즈아, 앞으로 만들 서비스)가 함께 쓰는 TypeScript 패키지 모음입니다. 패키지마다 **GitHub Packages**(npm 레지스트리)에 따로 발행하고, 각 서비스는 토큰으로 정확한 버전을 골라 설치합니다.
+여러 웹 서비스와 게임이 함께 쓰는 TypeScript 패키지 모음입니다. 패키지마다 **GitHub Packages**(npm 레지스트리)에 따로 발행하고, 각 서비스는 토큰으로 정확한 버전을 골라 설치합니다.
 
 같은 이름 규칙의 다른 저장소:
 
@@ -10,17 +10,20 @@
 
 ## 패키지
 
-| 패키지                                                   | 설명                                                                                                                                                                                                                             |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`@sch0718/seen-store`](packages/seen-store)             | 이미 본 항목(처음 안내 등)의 기록. 저장소가 막히면 메모리로 동작                                                                                                                                                                 |
-| [`@sch0718/app-update`](packages/app-update)             | 배포 뒤 새 버전 감지(서비스 워커 교체·`version.json` 비교, 접속 직후면 자동 새로고침, 쓰는 중이면 안내), 안 본 릴리스 내용 고르기                                                                                                |
-| [`@sch0718/firebase-session`](packages/firebase-session) | Google·카카오·네이버 로그인·허용 목록·D1 기기 세션(`/worker`), 로그인·세션 API 클라이언트(`/client`), 로그인 도우미·CSP Vite 플러그인(`/vite`), 개발·시험 도우미(`/testing`·`/testing/d1`). users·sessions 마이그레이션 SQL 포함 |
-| [`@sch0718/vite-app`](packages/vite-app)                 | PWA 설정 팩토리 `createPwaOptions()`, 개발 서버 CSP 완화 플러그인 `devCsp()`, 앱 버전 id 플러그인 `appVersion()`(`/app-version`)                                                                                                 |
-| [`@sch0718/ui-svelte`](packages/ui-svelte)               | 범용 디자인 토큰(`tokens.css`)과 Svelte 5 컴포넌트(Badge, Banner, Chip, Icon, Segmented, Sheet, Snackbar, SnackbarHost, ThemePicker, Toggle)와 셸 부품(TopBar, NavItem, BottomNav), 테마 적용·저장, 폭 구간 `createViewport`     |
-| [`@sch0718/license-notices`](packages/license-notices)   | 라이선스 고지 파일 생성 `writeNotices()`                                                                                                                                                                                         |
-| [`@sch0718/kakao-share`](packages/kakao-share)           | 카카오톡 피드 공유. SDK를 SRI로 확인해 지연 로드하고 키는 앱이 주입                                                                                                                                                              |
-| [`@sch0718/motion-kit`](packages/motion-kit)             | 움직이는 그림(애니메이션 SVG) 생성기의 기반 함수. 빌드 스크립트용                                                                                                                                                                |
-| [`@sch0718/token-check`](packages/token-check)           | 디자인 토큰 시험 도구. `tokens.css` 세 블록 읽기·구성 검사, WCAG 대비 계산. Node 시험 전용(devDependency)                                                                                                                        |
+| 패키지                                                   | 설명                                                                                                                                                                                                                         |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`@sch0718/seen-store`](packages/seen-store)             | 이미 본 항목(처음 안내 등)의 기록. 저장소가 막히면 메모리로 동작                                                                                                                                                             |
+| [`@sch0718/app-update`](packages/app-update)             | 배포 뒤 새 버전 감지(서비스 워커 교체·`version.json` 비교, 알림 전 `beforeNotify`, 접속 직후면 자동 새로고침), 안 본 릴리스 내용 고르기                                                                                      |
+| [`@sch0718/firebase-session`](packages/firebase-session) | Google·카카오·네이버 로그인과 D1 기기 세션·운영 도우미(`/worker`), 로그인 클라이언트(`/client`), Vite 플러그인(`/vite`), 개발·시험 도우미(`/testing`·`/testing/d1`). 마이그레이션 SQL 포함                                   |
+| [`@sch0718/vite-app`](packages/vite-app)                 | PWA 설정 팩토리 `createPwaOptions()`, 개발 서버 CSP 완화 플러그인 `devCsp()`, 앱 버전 id 플러그인(`/app-version`), Vite 없이 쓰는 버전 id(`/version`)                                                                        |
+| [`@sch0718/ui-svelte`](packages/ui-svelte)               | 범용 디자인 토큰(`tokens.css`)과 Svelte 5 컴포넌트(Badge, Banner, Chip, Icon, Segmented, Sheet, Snackbar, SnackbarHost, ThemePicker, Toggle)와 셸 부품(TopBar, NavItem, BottomNav), 테마 적용·저장, 폭 구간 `createViewport` |
+| [`@sch0718/license-notices`](packages/license-notices)   | 라이선스 고지 파일 생성 `writeNotices()`                                                                                                                                                                                     |
+| [`@sch0718/kakao-share`](packages/kakao-share)           | 카카오톡 피드 공유. SDK를 SRI로 확인해 지연 로드하고 키는 앱이 주입                                                                                                                                                          |
+| [`@sch0718/motion-kit`](packages/motion-kit)             | 움직이는 그림(애니메이션 SVG)과 도움말 글 생성. 빌드 스크립트용                                                                                                                                                              |
+| [`@sch0718/token-check`](packages/token-check)           | 디자인 토큰 시험 도구. `tokens.css` 세 블록 읽기·구성 검사, WCAG 대비 계산. Node 시험 전용(devDependency)                                                                                                                    |
+| [`@sch0718/offline-pack`](packages/offline-pack)         | 정적 사이트 오프라인 받기와 갱신, 서비스 워커(`/sw`), 목록 생성(`/build`)                                                                                                                                                    |
+| [`@sch0718/sfx-synth`](packages/sfx-synth)               | 게임 효과음 합성 엔진, 에디터용 소리 정의(`/presets`)                                                                                                                                                                        |
+| [`@sch0718/cdp-harness`](packages/cdp-harness)           | 정적 파일 서버와 헤드리스 Chrome 검사 도구. Node 개발용                                                                                                                                                                      |
 
 ## 넣는 기준
 
@@ -46,7 +49,7 @@
 | 시험                                       | [Vitest](https://github.com/vitest-dev/vitest)                                                                                        |         17.3k |
 | Svelte 컴포넌트 시험                       | [Testing Library Svelte](https://github.com/testing-library/svelte-testing-library)                                                   |           665 |
 | 시험용 DOM                                 | [jsdom](https://github.com/jsdom/jsdom) 29 (30은 쓰지 않음, 아래)                                                                     |         21.7k |
-| 브라우저 시험(접근성 트리)                 | [Playwright](https://github.com/microsoft/playwright) 1.64 (100.3k, 2026-11-16 확인)                                                  |        100.3k |
+| 브라우저 시험                              | [Playwright](https://github.com/microsoft/playwright) 1.64 (100.3k, 2026-11-16 확인)                                                  |        100.3k |
 | 린트                                       | [ESLint](https://github.com/eslint/eslint) + [typescript-eslint](https://github.com/typescript-eslint/typescript-eslint)              | 27.6k / 16.5k |
 | 포맷                                       | [Prettier](https://github.com/prettier/prettier)                                                                                      |         52.4k |
 | tsconfig 기본값                            | [tsconfig/bases](https://github.com/tsconfig/bases) `@tsconfig/strictest`                                                             |          7.9k |
@@ -54,12 +57,13 @@
 | 번들 크기 한도                             | [Size Limit](https://github.com/ai/size-limit)                                                                                        |          7.0k |
 | 색 대비 계산(`token-check`)                | [chroma.js](https://github.com/gka/chroma.js) 3.2 (10.6k, 2026-11-13 확인)                                                            |         10.6k |
 | 웹 플랫폼 가이드(에이전트 스킬, 개발 도구) | [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance) (21.5k, 2026-11-17 확인)                                   |         21.5k |
+| 효과음 합성(`sfx-synth`)                   | [plinkfx](https://github.com/maximilianfeix/plinkfx) 0.3.0 이식. 패키지 의존 없이 파일 복사로 사용(2026-12-13 확인)                   |           165 |
 
 - 선언 파일은 TypeScript 5.9로 만듭니다. 쓰는 서비스 중 가장 낮은 버전(가즈아 5.9)에 맞춘 것이고, TS 6(랜드마크)에서도 호환 시험으로 확인합니다. Dependabot은 TypeScript 메이저 버전을 올리지 않습니다(`.github/dependabot.yml`).
 - `@sveltejs/package` 3은 TypeScript 6을 요구해 2.5를 씁니다.
 - jsdom은 29.1.1에 고정합니다. 30은 계산된 `background`를 펼치면서 `var()`를 버려 가즈아에서 옮긴 Toggle 시험 둘이 깨집니다. Dependabot도 jsdom 메이저 버전을 올리지 않습니다.
 - 패키지 형식 검사에서 `ui-svelte`는 publint만 씁니다. Are the types wrong?이 `.svelte` 파일을 이해하지 못하기 때문입니다. `firebase-session`은 마이그레이션 SQL 진입점(`./migrations/0001_users_sessions.sql`)을 Are the types wrong? 검사에서 뺍니다.
-- Playwright는 jsdom에 없는 접근성 트리를 보는 시트 시험(`pnpm test:browser`)에만 씁니다. Chromium·WebKit이 설치돼 있어야 해서 `verify`와 CI에는 넣지 않고, 시트·스낵바를 바꿀 때 직접 돌립니다.
+- Playwright는 시트의 접근성 트리와 오프라인 받기·갱신을 시험합니다. Chromium·WebKit이 설치돼 있어야 해서 `verify`와 CI에는 넣지 않습니다.
 - Modern Web Guidance는 패키지에 들어가지 않는 개발 도구입니다. 코딩 에이전트가 화면·CSS 작업 전에 웹 표준 기능의 쓰는 법과 Baseline 호환성을 찾아보게 해, 라이브러리나 직접 만든 코드 대신 플랫폼 기능을 고르게 합니다(런타임 의존성 0 원칙과 맞습니다). Chrome·Edge·Firefox·MDN 팀이 관리하고 Apache-2.0입니다. 쓰는 법은 `AGENTS.md`에 있습니다.
 - 번들러(tsup·tsdown 등)는 쓰지 않습니다. 순수 TS 패키지는 `tsc` 출력으로 충분하고, Svelte 패키지(`ui-svelte`)만 `@sveltejs/package`로 빌드합니다. 필요해지면 그때 고릅니다.
 
@@ -72,7 +76,7 @@ corepack enable
 pnpm install
 pnpm run verify   # 린트·포맷·타입·시험·빌드·패키지 형식·크기
 pnpm compat       # 발행할 tarball을 소비자 조건에 설치해 타입 검사(빌드 후)
-pnpm test:browser # 시트 접근성 트리 시험(Chromium·WebKit 필요: pnpm exec playwright install chromium webkit)
+pnpm test:browser # 시트 접근성 트리와 오프라인 받기 시험(Chromium·WebKit 필요: pnpm exec playwright install chromium webkit)
 ```
 
 `pnpm ci`는 pnpm 11의 내장 명령(깨끗하게 다시 설치)이라서, 검사 스크립트 이름은 `verify`입니다.

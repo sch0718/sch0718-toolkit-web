@@ -20,7 +20,7 @@
     "size": "size-limit",
     "compat": "node scripts/compat.mjs",
     "check:svelte": "pnpm --filter @sch0718/ui-svelte check",
-    "verify": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm check:svelte && pnpm test && pnpm build && pnpm check:package && pnpm size",
+    "verify": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm check:svelte && pnpm test && pnpm build && pnpm check:package && node scripts/check-relative-imports.mjs && pnpm size",
     "changeset": "changeset",
     "version-packages": "changeset version && prettier --write \"packages/*/CHANGELOG.md\"",
     "release": "pnpm build && pnpm check:package && changeset publish"

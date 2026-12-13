@@ -26,6 +26,13 @@ import {
 import { firebaseAuthHelper, firebaseCsp } from '@sch0718/firebase-session/vite';
 import {
   createSessionAuth,
+  defaultDeps,
+  errorResponse,
+  isAdmin,
+  normalizeAccount,
+  parseAdminAccounts,
+  sessionAuthFromEnv,
+  type SessionAuth,
   googleCerts,
   jwksKeys,
   socialKeys,
@@ -235,6 +242,7 @@ export const isPalette: boolean = isPaletteId('blue');
 import {
   takeUnseenReleases,
   watchAppUpdate,
+  watchVersion,
   type ReleaseNote,
   type WatchAppUpdateOptions,
 } from '@sch0718/app-update';
@@ -250,3 +258,30 @@ const updateOptions: WatchAppUpdateOptions = {
   canAutoReload: () => false,
 };
 export const stopUpdate: () => void = watchAppUpdate(updateOptions);
+
+// 번들러 없는 정적 사이트와 Worker 진입점의 선언을 검사합니다.
+import { createOfflinePack, type OfflineState } from '@sch0718/offline-pack';
+import { serveOffline } from '@sch0718/offline-pack/sw';
+import { render, type Sound } from '@sch0718/sfx-synth';
+import { PRESETS } from '@sch0718/sfx-synth/presets';
+
+const offline = createOfflinePack({ prefix: 'compat-offline-', hashHeader: 'x-compat-hash' });
+export const stopVersion = watchVersion({
+  current: 'abc',
+  beforeNotify: async () => (await offline.update()) !== 'failed',
+  onUpdate: (reload) => reload(),
+});
+
+export const offlineState: Promise<OfflineState | null> = offline.state();
+export const worker = () => serveOffline({ prefix: 'compat-offline-', pass: /^api\// });
+const sound: Sound = PRESETS[0]?.sound ?? { layers: [] };
+export const samples: Float32Array = render(sound, { seed: 1 });
+
+const deps = defaultDeps();
+export const adminAccounts: Set<string> = parseAdminAccounts('naver:AbC');
+export const admin: boolean = isAdmin('naver:AbC', normalizeAccount(' NAVER: AbC '));
+export const sessionError: Response = errorResponse(new Error(), deps.log);
+export const sessionFromEnv: SessionAuth = sessionAuthFromEnv({ DB: db }, deps, {
+  sessionHeader: 'X-Compat-Session',
+  redirectUris: ['https://app.test/callback'],
+});
