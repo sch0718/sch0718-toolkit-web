@@ -63,15 +63,11 @@ export function createOfflinePack({
     }
   }
 
-  // AbortSignal.timeout은 iOS 16부터라 직접 끊습니다.
-  async function fresh(key: string) {
+  // AbortSignal.timeout은 iOS 16부터라 직접 끊습니다. 본문을 다 읽을 때까지 걸리도록 타이머는 지우지 않습니다.
+  function fresh(key: string) {
     const abort = new AbortController();
-    const timer = setTimeout(() => abort.abort(), 120_000);
-    try {
-      return await fetch(key, { cache: 'no-store', signal: abort.signal });
-    } finally {
-      clearTimeout(timer);
-    }
+    setTimeout(() => abort.abort(), 120_000);
+    return fetch(key, { cache: 'no-store', signal: abort.signal });
   }
 
   async function readList() {
