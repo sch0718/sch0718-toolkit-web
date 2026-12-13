@@ -9,6 +9,14 @@ function memory() {
   };
 }
 
+function pendingApproval() {
+  let resolve!: (value: boolean) => void;
+  const promise = new Promise<boolean>((done) => {
+    resolve = done;
+  });
+  return { resolve, promise };
+}
+
 function setup(
   o: {
     served?: unknown[];
@@ -16,6 +24,7 @@ function setup(
     fail?: boolean;
     store?: ReturnType<typeof memory>;
     url?: string;
+    beforeNotify?: NonNullable<WatchVersionOptions['beforeNotify']>;
   } = {},
 ) {
   let t = 1000;
@@ -40,6 +49,7 @@ function setup(
     fetch,
     storage: () => o.store ?? memory(),
     ...(o.url ? { url: o.url } : {}),
+    ...(o.beforeNotify ? { beforeNotify: o.beforeNotify } : {}),
     document: doc as unknown as NonNullable<WatchVersionOptions['document']>,
     ...(o.canAutoReload ? { canAutoReload: o.canAutoReload } : {}),
   });
@@ -132,5 +142,53 @@ describe('watchVersion', () => {
     await new Promise((r) => setTimeout(r));
     expect(s.reload).not.toHaveBeenCalled();
     expect(s.onUpdate).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])(
+    '갈고리가 실패하면 다음 확인 때 같은 id를 다시 본다 (예외: %s)',
+    async (throws) => {
+      const beforeNotify = vi
+        .fn<(version: string) => Promise<boolean>>(async () => true)
+        .mockImplementationOnce(async () => {
+          if (throws) throw new Error('오프라인 판 받기 실패');
+          return false;
+        });
+      const s = setup({ served: [{ version: 'b' }, { version: 'b' }], beforeNotify });
+      await vi.waitFor(() => expect(beforeNotify).toHaveBeenCalledExactlyOnceWith('b'));
+      expect(s.reload).not.toHaveBeenCalled();
+      expect(s.onUpdate).not.toHaveBeenCalled();
+      s.advance(30 * 60_000);
+      await s.visible();
+      expect(beforeNotify.mock.calls).toEqual([['b'], ['b']]);
+      expect(s.onUpdate).toHaveBeenCalledOnce();
+    },
+  );
+
+  it('갈고리를 기다리다 감시를 멈추면 알리지 않는다', async () => {
+    const ready = pendingApproval();
+    const beforeNotify = vi.fn(() => ready.promise);
+    const s = setup({ beforeNotify });
+    await vi.waitFor(() => expect(beforeNotify).toHaveBeenCalledOnce());
+    s.stop();
+    ready.resolve(true);
+    await s.visible();
+    expect(s.reload).not.toHaveBeenCalled();
+    expect(s.onUpdate).not.toHaveBeenCalled();
+  });
+
+  it('갈고리를 기다리는 중에는 두 번째 확인을 건너뛴다', async () => {
+    const ready = pendingApproval();
+    const beforeNotify = vi.fn(() => ready.promise);
+    const s = setup({ served: [{ version: 'b' }, { version: 'b' }], beforeNotify });
+    await vi.waitFor(() => expect(beforeNotify).toHaveBeenCalledOnce());
+    s.advance(30 * 60_000);
+    await s.visible();
+    expect(s.fetch).toHaveBeenCalledOnce();
+    ready.resolve(true);
+    await vi.waitFor(() => expect(s.onUpdate).toHaveBeenCalledOnce());
+    await s.visible();
+    expect(s.fetch).toHaveBeenCalledTimes(2);
+    expect(beforeNotify).toHaveBeenCalledOnce();
+    expect(s.onUpdate).toHaveBeenCalledOnce();
   });
 });

@@ -11,7 +11,12 @@ export interface WatchVersionOptions extends UpdateGateOptions {
   /** 화면이 다시 보일 때, 마지막 확인에서 이 시간(ms)이 지났으면 다시 확인한다. 기본 30분 */
   checkIntervalMs?: number;
   /** 기본값은 전역 `fetch` */
-  fetch?: (url: URL, init: RequestInit) => Promise<Pick<Response, 'json'>>;
+  fetch?: (
+    url: URL,
+    init: RequestInit,
+  ) => Promise<Pick<Response, 'json'> & Partial<Pick<Response, 'ok'>>>;
+  /** 새 버전을 알리기 전에 부른다. 거절하거나 실패하면 다음 확인에서 다시 시도한다. */
+  beforeNotify?: (version: string) => Promise<boolean>;
   /** 기본값은 `document` */
   document?: AppUpdateDocument & Pick<Document, 'baseURI'>;
   /** 자동 새로고침한 id를 적어 두는 곳. 기본값은 `sessionStorage` */
@@ -31,29 +36,41 @@ export function watchVersion(o: WatchVersionOptions): () => void {
   let seen = o.current;
   let disposed = false;
 
+  let checking = false;
+
   const check = async () => {
-    lastCheck = gate.now();
-    let v: unknown;
+    if (checking) return;
+    checking = true;
     try {
-      // 기본은 출처 루트다. 문서 주소 기준이면 SPA 깊은 경로(/places/1)에서 /places/version.json을 찾는다.
-      const res = await get(new URL(o.url ?? '/version.json', doc.baseURI), { cache: 'no-store' });
-      v = ((await res.json()) as { version?: unknown } | null)?.version;
-    } catch {
-      return; // 오프라인·형식이 다른 응답은 다음 확인 때 다시 본다
+      lastCheck = gate.now();
+      let v: unknown;
+      try {
+        // 기본은 출처 루트다. 문서 주소 기준이면 SPA 깊은 경로(/places/1)에서 /places/version.json을 찾는다.
+        const res = await get(new URL(o.url ?? '/version.json', doc.baseURI), {
+          cache: 'no-store',
+        });
+        if (res.ok === false) return;
+        v = ((await res.json()) as { version?: unknown } | null)?.version;
+        if (disposed || typeof v !== 'string' || v === o.current || v === seen) return;
+        if (o.beforeNotify && !(await o.beforeNotify(v))) return;
+      } catch {
+        return; // 응답이나 갈고리가 실패하면 다음 확인에서 다시 본다
+      }
+      if (disposed || v === seen) return;
+      seen = v;
+      // 같은 새 id로는 한 번만 자동 새로고침한다. HTML이 캐시에서 옛것으로 오면 끝없이 되풀이되기 때문이다.
+      let again = true;
+      try {
+        const store = (o.storage ?? (() => sessionStorage))();
+        again = store.getItem(RELOADED_KEY) === v;
+        store.setItem(RELOADED_KEY, v);
+      } catch {
+        // 저장소가 막히면 자동 새로고침하지 않고 안내만 한다.
+      }
+      gate.fire(!again);
+    } finally {
+      checking = false;
     }
-    // 같은 새 id는 한 번만 알린다.
-    if (disposed || typeof v !== 'string' || v === o.current || v === seen) return;
-    seen = v;
-    // 같은 새 id로는 한 번만 자동 새로고침한다. HTML이 캐시에서 옛것으로 오면 끝없이 되풀이되기 때문이다.
-    let again = true;
-    try {
-      const store = (o.storage ?? (() => sessionStorage))();
-      again = store.getItem(RELOADED_KEY) === v;
-      store.setItem(RELOADED_KEY, v);
-    } catch {
-      // 저장소가 막히면 자동 새로고침하지 않고 안내만 한다.
-    }
-    gate.fire(!again);
   };
   const onVisible = () => {
     if (!disposed && doc.visibilityState === 'visible' && gate.now() - lastCheck >= checkIntervalMs)
