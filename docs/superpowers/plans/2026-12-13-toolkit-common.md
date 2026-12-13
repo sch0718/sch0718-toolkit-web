@@ -14,6 +14,8 @@
 - 시험은 vitest(`packages/*/src/**/*.test.ts`, node 환경). 브라우저 API는 작은 가짜 객체로 주입해 시험한다. 같은 동작을 여러 층에서 시험하지 않는다.
 - 사용자에게 보이는 문서·주석·커밋 메시지는 한국어.
 - 커밋은 작업마다 하나. 커밋 메시지 끝에 `Co-Authored-By: Codex <noreply@openai.com>`를 붙인다.
+- 새 패키지를 더하면 `pnpm-lock.yaml`에 importer 항목이 필요하다(CI는 `--frozen-lockfile`). Codex는 손대지 않고 상위 세션이 `pnpm install`로 갱신한다.
+- 각 작업의 검증에 `pnpm exec eslint packages/<패키지>`와 `pnpm --filter <패키지> build`를 포함한다(빌드가 샌드박스에서 막히면 건너뜀).
 - 네트워크가 막혀 `pnpm install`이 안 될 수 있다. 새 의존성을 더하지 않으므로 설치는 필요 없다. 시험·빌드가 샌드박스 탓에 실패하면 그대로 두고 다음 작업으로 간다(상위 세션이 돌린다).
 
 ---
@@ -21,7 +23,7 @@
 ### 작업 1: `@sch0718/offline-pack` (설계 1절)
 
 **파일:**
-- 만들기: `packages/offline-pack/{package.json,tsconfig.build.json,README.md}`
+- 만들기: `packages/offline-pack/{package.json,tsconfig.build.json,README.md}` — tsconfig.build는 `/build`가 `node:` 모듈을 쓰므로 `packages/license-notices/tsconfig.build.json`처럼 `types: ["node"]`.
 - 만들기: `packages/offline-pack/src/index.ts`(페이지), `src/sw.ts`(워커), `src/build.ts`(Node), `src/list.ts`(목록 형식 타입·검사 `parseList`, 페이지가 씀)
 - 시험: `src/index.test.ts`, `src/sw.test.ts`, `src/build.test.ts`
 - `exports`: `"."`, `"./sw"`, `"./build"`.
@@ -29,13 +31,13 @@
 **인터페이스(설계 그대로):**
 - `writeOfflineList({ dir, skip, version? }): Promise<{ version: string; files: number; bytes: number }>`
 - `serveOffline({ prefix, pass }: { prefix: string; pass: RegExp }, scope?: ServiceWorkerScopeLike): void` — `lib`에 WebWorker를 넣지 말고 필요한 모양만 지역 타입으로 선언한다. `scope` 기본값은 `globalThis`.
-- `createOfflinePack({ prefix, hashHeader, sw = 'sw.js', onProgress? })` → `{ state, partial, size, download, update, remove, register }`. `register()`는 `navigator.serviceWorker.register(sw, { type: 'module' })`. 테스트에서 주입할 수 있게 `deps?: { caches, fetch, serviceWorker, locks, storage, base }`를 선택 인자로 둔다(기본은 전역).
+- `createOfflinePack({ prefix, hashHeader, sw = 'sw.js', onProgress? })` → `{ state, partial, size, download, update, remove, register }`. `register()`는 `navigator.serviceWorker.register(sw, { type: 'module' })`. 공개 옵션은 설계 그대로다(시험용 주입 인자를 공개하지 않는다). 시험은 `vi.stubGlobal`로 `caches`·`fetch`·`navigator`·`document`를 바꾼다.
 - 타입: `OfflineState = { version, cache, at, files, bytes }`, `OfflineProgress = { done, total, bytes, size, failed }`.
 
 **구현 참고(읽기만):** `belorn/sw.js`, `eastern-tactics/sw.js`, `belorn/scripts/offline-list.mjs`, `eastern-tactics/scripts/offline-list.mjs`, `belorn/game.js:6185-6303`, `eastern-tactics/src/offline.js`.
 
 **시험(꼭 지킬 동작):**
-- build: 임시 폴더에 파일·숨김 파일·`skip`에 맞는 폴더를 만들고, 행이 정렬된 `[경로, sha1-12, 바이트]`인지, 건너뛴 폴더 안 파일이 없는지, `version` 없을 때 행 해시·있을 때 그 값인지, `offline.json`이 써졌는지.
+- build: 임시 폴더에 파일·숨김 파일·`skip`에 맞는 폴더를 만들고, 행이 정렬된 `[경로, sha1-12, 바이트]`인지, 건너뛴 폴더 안 파일이 없는지, `version` 없을 때 eastern-tactics와 같은 값(각 행을 공백으로, 행 사이를 개행으로 이은 문자열의 sha1-12, `scripts/offline-list.mjs:30`)·있을 때 그 값인지, 같은 폴더에 두 번 만들어도(첫 `offline.json`은 `skip`으로 빠짐) 버전이 같은지, `offline.json`이 써졌는지.
 - sw: 가짜 scope로 fetch 처리기를 얻어 — `pass`·no-store·POST·다른 출처는 `respondWith` 안 부름; 메타 없음 → 네트워크; 메타 있음 → `''`·`dir/`는 `index.html`, 확장자 없는 경로는 못 찾으면 `.html`; 캐시에 없으면 네트워크.
 - 페이지: 가짜 caches(Map 기반)·fetch로 — 첫 받기 후 메타 `state` 기록·옛 판 캐시 삭제; 해시가 다르면 `false`이고 메타 그대로; 빈 목록·잘못된 행 거절; 같은 해시면 옛 판에서 복사(fetch 안 함); 진행 중 두 번 부르면 같은 Promise; `update()` 네 가지 값; `remove()`가 prefix 캐시를 지우고 `sw`로 끝나는 등록만 `unregister`; 워커 대기: `installing`이 `activated`가 될 때까지 기다림, 10초 넘으면 실패.
 - 워커 활성 대기 시간 제한은 가짜 타이머(`vi.useFakeTimers`)로.
@@ -49,7 +51,7 @@
 - `files`에 `THIRD_PARTY_NOTICES.md` 추가. `exports`: `"."`, `"./presets"`.
 
 **내용:**
-- `src/index.ts`: `belorn/sfx-synth.js`를 타입만 붙여 옮긴다. 계산 순서·상수를 한 글자도 바꾸지 않는다(소리가 바뀌면 안 됨). 머리말 주석에 출처(plinkfx, 커밋 7e5f6a4 = npm 0.3.0)와 MIT 전문을 그대로 둔다. 타입(`Sound`, `Layer`, `Wave`, `RenderOptions`)은 plinkfx `src/core/types.ts`(gh로 받아 읽기: `gh api repos/maximilianfeix/plinkfx/contents/src/core/types.ts --jq .content | base64 -d`, 네트워크가 안 되면 원본 JS에서 쓰는 필드로 만든다)를 따르고 `Knobs = typeof NEUTRAL` 모양.
+- `src/index.ts`: `belorn/sfx-synth.js`를 타입만 붙여 옮긴다. 계산 순서·상수를 한 글자도 바꾸지 않는다(소리가 바뀌면 안 됨). 머리말 주석에 출처(plinkfx, 커밋 7e5f6a4 = npm 0.3.0)와 MIT 전문을 그대로 둔다. 린트(`no-unused-expressions`)에 걸리는 쉼표 표현식(원본 217행 등)은 순서를 지킨 채 두 문장으로 푼다. 타입(`Sound`, `Layer`, `Wave`, `RenderOptions`)은 plinkfx `src/core/types.ts`(gh로 받아 읽기: `gh api 'repos/maximilianfeix/plinkfx/contents/src/core/types.ts?ref=7e5f6a4' --jq .content | base64 -d`, 네트워크가 안 되면 원본 JS에서 쓰는 필드로 만든다)를 따르고 `Knobs = typeof NEUTRAL` 모양.
 - `src/presets.ts`: `belorn/editor/sfx-presets.js`의 `CATS`·`PRESETS`를 그대로(머리 주석 유지, CC0 표기). 큰 데이터라 타입은 `{ id: string; cat: string; desc: string; sound: Sound }[]` 하나로 단다.
 - `THIRD_PARTY_NOTICES.md`: plinkfx MIT 전문(저작권 줄 포함)과 「소리 정의는 CC0 1.0」 안내, 출처 주소·커밋.
 - README: 쓰는 법, 출처·라이선스, plinkfx를 의존하지 않는 이유(설계 2절 세 가지), 프리셋은 `editor/`에 두라는 안내.
@@ -68,9 +70,9 @@
 - 새 탭: `browser.send('Target.createTarget', { url: 'about:blank' })` → `/json/list`에서 그 `targetId`의 `webSocketDebuggerUrl`로 접속. 탭 연결마다 `Runtime.enable`·`Page.enable`.
 - 내용 형식 표: 세 벌 합집합(`.html .js .mjs .css .json .webmanifest .webp .png .jpg .mp3 .svg`).
 
-**시험:** `serveDir`(임시 폴더, 실제 http 요청): 폴더→`index.html`, 없는 파일 404, `../` 경로 403, 형식 헤더, `handler`가 true면 그 응답. `findChrome`은 `CHROME` 환경변수가 있으면 그 값. Chrome을 띄우는 시험은 넣지 않는다.
+**시험:** `serveDir`(임시 폴더, 실제 http 요청): 폴더→`index.html`, 없는 파일 404, 범위 밖 403(`new URL`이 `../`를 정규화하므로 `%2e%2e%2f` 같은 인코딩 경로로 서버 판정에 닿게 한다), 형식 헤더, `handler`가 true면 그 응답. `findChrome`은 `CHROME` 환경변수가 있으면 그 값. Chrome을 띄우는 시험은 넣지 않는다.
 
-**검증:** `pnpm vitest run packages/cdp-harness`. 커밋: `feat(cdp-harness): 헤드리스 Chrome 검사 도구 패키지`.
+**검증:** `pnpm vitest run packages/cdp-harness`. 상위 세션이 로컬 Chrome으로 `launch → newTab() → Page.addScriptToEvaluateOnNewDocument → goto → evaluate → tab.close → browser.close`를 한 번 돌려 확인한다. 커밋: `feat(cdp-harness): 헤드리스 Chrome 검사 도구 패키지`.
 
 ### 작업 4: `app-update` `beforeNotify` (설계 4절)
 
@@ -93,7 +95,7 @@
 
 **파일:** `packages/firebase-session/src/worker/helpers.ts`(새), `helpers.test.ts`, `worker/index.ts`(내보내기 추가), `packages/firebase-session/README.md`.
 - `defaultDeps(fetchImpl = fetch)`, `errorResponse(err, log?)`, `normalizeAccount(raw)`, `parseAdminAccounts(raw?)`, `isAdmin(raw, account)`, `sessionAuthFromEnv(env, deps, options)`와 타입 `SessionEnv`, `SessionDeps`, `SessionAuthFromEnvOptions`.
-- `sessionAuthFromEnv`: 값 `trim()`, 빈 값은 `undefined`. `fake`가 있으면 카카오·네이버 clientId/secret을 `fake.clientIds`·`fake.clientSecret`로, keys·fetch를 `fake`의 것으로. `isAllowed` 등 덮어쓰기는 주었을 때만 넣는다(`exactOptionalPropertyTypes` 주의). 허용 목록은 열지 않는다, DB 검사 없음.
+- `sessionAuthFromEnv`: 값 `trim()`, 빈 값은 `undefined`. 단 `projectId`(필수 string)는 정리한 값 또는 `''`. `fake`가 있으면 카카오·네이버 clientId/secret을 `fake.clientIds`·`fake.clientSecret`로, keys·fetch를 `fake`의 것으로. `isAllowed` 등 덮어쓰기는 주었을 때만 넣는다(`exactOptionalPropertyTypes` 주의). 허용 목록은 열지 않는다, DB 검사 없음.
 
 **시험:** errorResponse 세 경우(상태·본문·log 호출); normalizeAccount(` KaKao : dev-admin ` → `kakao:dev-admin`, `Google:A@B.com` → `google:a@b.com`, `A@B.com` → `a@b.com`, `naver:AbC` 대소문자 보존); isAdmin 참·거짓; sessionAuthFromEnv가 만든 인증이 기본으로 허용 목록 밖을 거절하고 `isAllowed: () => true`면 허용(기존 시험의 가짜 D1·토큰 도우미를 재사용, `session.test.ts` 참고).
 **검증:** `pnpm vitest run packages/firebase-session`. 커밋: `feat(firebase-session): Worker 운영 deps·오류 응답·관리자 목록·환경변수 세션 인증 도우미`.
@@ -101,7 +103,7 @@
 ### 작업 7: `motion-kit` `helpDocs` (설계 7절)
 
 **파일:** `packages/motion-kit/src/help.ts`(새), `src/index.ts`(내보내기), `src/index.test.ts` 또는 `src/help.test.ts`, `README.md`.
-- 원본: `gazua/scripts/motion/help.mjs:95-166`, `landmark/scripts/motion/help.mjs:115-182`. 출력은 gazua 판 문자열과 같게(앱 이름·명령만 바꿈). `docsBase`가 있을 때만 팁의 `](../경로)`를 `](${docsBase}경로)`로.
+- 원본: `gazua/scripts/motion/help.mjs:19`(`plain`)·`95-166`, `landmark/scripts/motion/help.mjs:36`·`115-182`. 시험에 백틱이 든 제목의 alt 변환을 넣는다. 출력은 gazua 판 문자열과 같게(앱 이름·명령만 바꿈). `docsBase`가 있을 때만 팁의 `](../경로)`를 `](${docsBase}경로)`로.
 **시험:** 앱 이름·명령이 들어감, alt 이스케이프, docsBase 유무, content가 TS 모듈 문자열.
 **검증:** `pnpm vitest run packages/motion-kit`. 커밋: `feat(motion-kit): 도움말 글 렌더러 helpDocs`.
 
@@ -110,11 +112,13 @@
 **파일:**
 - `README.md` 패키지 표에 세 줄 추가, app-update·vite-app·firebase-session·motion-kit 설명 갱신, 「쓰는 도구」에 plinkfx 한 줄(별 165, 2026-12-13 확인, 이식만·의존 안 함).
 - `.size-limit.json`: `@sch0718/offline-pack`(`dist/index.js`, `{ createOfflinePack }`), `@sch0718/offline-pack/sw`(`dist/sw.js`, `{ serveOffline }`), `@sch0718/sfx-synth`(`dist/index.js`, `{ render }`). 한도는 일단 `3 kB`·`1 kB`·`4 kB`로 두고 상위 세션이 실측으로 맞춘다.
-- `fixtures/yarn1-ts6/index.ts`·`fixtures/pnpm-ts59/index.ts`: offline-pack·sfx-synth·app-update(`beforeNotify`)·firebase-session 새 함수 import와 간단한 사용. `fixtures/pnpm-ts59/node.ts`: cdp-harness, offline-pack/build, vite-app/version, motion-kit helpDocs.
-- `scripts/check-relative-imports.mjs`(새): 인자로 받은 dist 파일들에서 `from '…'`/`import('…')` 지정자가 모두 `./`·`../`로 시작하는지 확인. `package.json`의 `check:package` 뒤에 `node scripts/check-relative-imports.mjs packages/{offline-pack,sfx-synth,app-update}/dist/*.js`를 `verify`에 넣는다(빌드 뒤).
+- `fixtures/yarn1-ts6/index.ts`·`fixtures/pnpm-ts59/index.ts`: offline-pack·sfx-synth·app-update(`beforeNotify`)·firebase-session 새 함수 import와 간단한 사용. `fixtures/pnpm-ts59/node.ts`와 `fixtures/yarn1-ts6/index.ts`(TS 6, node 타입 있음) 둘 다: cdp-harness, offline-pack/build, vite-app/version, motion-kit helpDocs.
+- `scripts/check-relative-imports.mjs`(새): 브라우저 진입점 목록(스크립트 안 상수: `packages/offline-pack/dist/index.js`, `packages/offline-pack/dist/sw.js`, `packages/sfx-synth/dist/index.js`, `packages/sfx-synth/dist/presets.js`, `packages/app-update/dist/index.js`)에서 시작해 상대 import를 따라가며, 정적 `import … from`, 부수 효과 `import '…'`, `export … from`, 문자열 인자 `import('…')`의 지정자가 모두 `./`·`../`인지 확인한다(셸 glob 쓰지 않음). `verify`의 `check:package` 뒤에 `node scripts/check-relative-imports.mjs`를 넣는다.
 - `playwright.config.ts`: `projects`에 `{ name: 'offline-pack', testDir: './packages/offline-pack/test/browser', use: devices['Desktop Chrome'] }`를 더하고 기존 두 project에는 `testDir: './packages/ui-svelte/test/browser'`를 옮겨 단다.
-- `packages/offline-pack/test/browser/offline.spec.ts`: 임시 폴더에 작은 사이트(`index.html`이 `/lib/index.js` 들여와 `createOfflinePack` 사용, `sw.js`는 `serveOffline`)를 만들고 빌드된 dist를 복사, `node:http`로 띄움. 첫 받기 → 서버 끄고 새로고침해도 뜸 → 다시 켜고 한 파일 바꿔 `offline.json` 다시 쓰고 `update()`가 `'updated'`이고 바뀐 파일만 다시 받음(요청 기록) → `remove()` 뒤 등록 0. `pnpm test:browser`에서만 돈다.
+- `packages/offline-pack/test/browser/offline.spec.ts`: 목록은 `writeOfflineList({ dir, skip: /^(offline\.json|sw\.js|lib\/sw\.js)$/ })`처럼 `offline.json`을 빼고 만든다. 임시 폴더에 작은 사이트(`index.html`이 `/lib/index.js` 들여와 `createOfflinePack` 사용, `sw.js`는 `serveOffline`)를 만들고 빌드된 dist를 복사, `node:http`로 띄움. 첫 받기 → 서버 끄고 새로고침해도 뜸 → 다시 켜고 한 파일 바꿔 `offline.json` 다시 쓰고 `update()`가 `'updated'`이고 바뀐 파일만 다시 받음(요청 기록) → `remove()` 뒤 등록 0. `pnpm test:browser`에서만 돈다.
 - `.changeset/*.md`: offline-pack·sfx-synth·cdp-harness minor(첫 버전), app-update·vite-app·firebase-session·motion-kit minor. 한국어 한두 줄씩.
 - `eslint.config.mjs`: 새 패키지에서 린트 오류가 나면 설정이 아니라 코드를 고친다.
 
-**검증:** 상위 세션이 `pnpm run verify`, `pnpm compat`, `pnpm test:browser --project offline-pack`을 돌린다. 커밋: `chore: 새 패키지 크기 한도·호환 시험·changeset`.
+- 인계 메모(`~/.claude/fanout-notes/2026-12-13-toolkit-common/toolkit-handoff.md`)는 병합·발행 뒤 상위 세션이 쓴다(설계 9·65·111·118행의 인계 항목 포함). Codex 작업 아님.
+
+**검증:** 상위 세션이 `pnpm install`(잠금 파일 갱신), `pnpm run verify`, `pnpm compat`, `pnpm test:browser --project offline-pack`을 돌린다. 커밋: `chore: 새 패키지 크기 한도·호환 시험·changeset`.
