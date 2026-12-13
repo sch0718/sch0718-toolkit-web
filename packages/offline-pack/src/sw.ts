@@ -27,7 +27,7 @@ export function serveOffline(
         caches.match(new URL(key, base).href, { cacheName: saved.cache });
       if (!path || path.endsWith('/')) return await match(path + 'index.html');
       const hit = await match(path);
-      if (hit || path.split('/').at(-1)?.includes('.')) return hit;
+      if (hit || path.split('/').pop()?.includes('.')) return hit;
       return await match(path + '.html');
     } catch {
       return;

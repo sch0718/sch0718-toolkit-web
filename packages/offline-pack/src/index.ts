@@ -63,8 +63,12 @@ export function createOfflinePack({
     }
   }
 
-  const fresh = (key: string) =>
-    fetch(key, { cache: 'no-store', signal: AbortSignal.timeout(120_000) });
+  // AbortSignal.timeout은 iOS 16부터라 직접 끊습니다. 본문을 다 읽을 때까지 걸리도록 타이머는 지우지 않습니다.
+  function fresh(key: string) {
+    const abort = new AbortController();
+    setTimeout(() => abort.abort(), 120_000);
+    return fetch(key, { cache: 'no-store', signal: abort.signal });
+  }
 
   async function readList() {
     const response = await fresh(url('offline.json'));
@@ -79,7 +83,8 @@ export function createOfflinePack({
     return totalBytes((await readList()).files);
   }
 
-  const registerWorker = () => navigator.serviceWorker.register(sw, { type: 'module' });
+  // 클래식으로 등록합니다. 받아 둔 기기의 옛 페이지도 같은 워커를 클래식으로 등록하기 때문입니다.
+  const registerWorker = () => navigator.serviceWorker.register(sw);
 
   async function register(): Promise<void> {
     await registerWorker();
@@ -187,7 +192,13 @@ export function createOfflinePack({
         files: files.length,
         bytes: progress.size,
       };
-      await (await caches.open(meta)).put(url('state'), Response.json(saved));
+      // 정적 Response.json은 iOS 17부터라 쓰지 않습니다.
+      await (
+        await caches.open(meta)
+      ).put(
+        url('state'),
+        new Response(JSON.stringify(saved), { headers: { 'content-type': 'application/json' } }),
+      );
       // 받은 판을 기록했으므로 옛 캐시를 못 지워도 새 판은 계속 쓸 수 있습니다.
       await caches
         .keys()

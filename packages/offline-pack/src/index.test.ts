@@ -98,7 +98,7 @@ it('같은 받기는 한 번 실행하고 워커 등록 뒤 받은 판을 기록
     [{ done: 1, total: 1, bytes: 5, size: 5, failed: 0 }],
   ]);
   expect(locks.mock.calls[0]?.[0]).toBe('game');
-  expect(register).toHaveBeenCalledWith('sw.js', { type: 'module' });
+  expect(register).toHaveBeenCalledWith('sw.js');
   expect([...saved.keys()].sort()).toEqual(['game-meta', 'game-v1']);
   const headers = saved.get('game-v1')?.get(base + 'index.html')?.headers;
   expect(headers?.get('x-hash')).toBe(hash('first'));
