@@ -25,4 +25,6 @@ try {
 
 `newTab(url, { ready })`에 주소를 주면 바로 이동합니다. `ready`는 페이지가 준비되면 참이 되는 JavaScript 식입니다. 기본값은 `document.readyState === "complete"`입니다. `tab.on(event, fn)`은 구독을 해제할 함수를 돌려주고, `browser.send`는 브라우저에 직접 CDP 명령을 보냅니다.
 
+`launch({ timeout, requestTimeout })`: `timeout`은 Chrome 시작·페이지 열기 대기, `requestTimeout`(기본은 `timeout`)은 CDP 요청 하나의 대기입니다. 오래 걸리는 `evaluate`가 있으면 `requestTimeout`만 늘립니다. `goto`는 열린 페이지가 스스로 새로고침해도 마지막 페이지가 준비될 때까지 기다립니다.
+
 `serveDir`의 `handler(req, res, url)`가 참을 돌려주면 해당 응답을 사용합니다. `waitFor(check, { timeout, interval, label })`은 검사 값이 참이 될 때까지 기다립니다.

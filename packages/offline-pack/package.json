@@ -31,7 +31,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp ../../LICENSE LICENSE",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node scripts/classic.mjs && cp ../../LICENSE LICENSE",
     "check:package": "publint --strict && attw --pack . --profile esm-only"
   },
   "publishConfig": {

@@ -128,7 +128,12 @@ export async function waitFor(
 type Send = <T = unknown>(method: string, params?: object) => Promise<T>;
 type On = <T = unknown>(event: string, fn: (params: T) => void) => () => void;
 
-async function connect(address: string, timeout: number, sockets: Set<WebSocket>) {
+async function connect(
+  address: string,
+  timeout: number,
+  sockets: Set<WebSocket>,
+  requestTimeout = timeout,
+) {
   const socket = new WebSocket(address);
   sockets.add(socket);
   socket.addEventListener('close', () => sockets.delete(socket), { once: true });
@@ -187,7 +192,10 @@ async function connect(address: string, timeout: number, sockets: Set<WebSocket>
         if (error) reject(error);
         else resolve(result as T);
       };
-      const timer = setTimeout(() => finish(new Error(method + ' 기한이 지났습니다.')), timeout);
+      const timer = setTimeout(
+        () => finish(new Error(method + ' 기한이 지났습니다.')),
+        requestTimeout,
+      );
       waiting.set(requestId, finish);
       try {
         if (socket.readyState !== WebSocket.OPEN) throw new Error('DevTools 연결이 닫혔습니다.');
@@ -228,7 +236,14 @@ export interface Browser {
 export async function launch({
   args = [],
   timeout = 20_000,
-}: { args?: string[]; timeout?: number } = {}): Promise<Browser> {
+  requestTimeout = timeout,
+}: {
+  args?: string[];
+  /** Chrome 시작·연결·페이지 열기를 기다리는 시간 */
+  timeout?: number;
+  /** CDP 요청 하나(오래 기다리는 evaluate 등)를 기다리는 시간 */
+  requestTimeout?: number;
+} = {}): Promise<Browser> {
   const chrome = findChrome();
   if (!chrome)
     throw new Error('Chrome을 찾지 못했습니다. CHROME 환경변수에 실행 파일 경로를 넣으세요.');
@@ -281,7 +296,7 @@ export async function launch({
     }
 
     const info = await debugInfo<{ webSocketDebuggerUrl: string }>('version');
-    const browser = await connect(info.webSocketDebuggerUrl, timeout, sockets);
+    const browser = await connect(info.webSocketDebuggerUrl, timeout, sockets, requestTimeout);
     return {
       port,
       send: browser.send,
@@ -297,7 +312,7 @@ export async function launch({
           const pages = await debugInfo<{ id: string; webSocketDebuggerUrl: string }[]>('list');
           const address = pages.find((item) => item.id === targetId)?.webSocketDebuggerUrl;
           if (!address) throw new Error('Chrome 검사 탭을 찾지 못했습니다.');
-          const connection = (page = await connect(address, timeout, sockets));
+          const connection = (page = await connect(address, timeout, sockets, requestTimeout));
           await connection.send('Runtime.enable');
           await connection.send('Page.enable');
 
@@ -342,9 +357,10 @@ export async function launch({
                   { url },
                 );
                 if (nav.errorText) throw new Error(nav.errorText);
+                // 이동 뒤 페이지가 스스로 새로고침하면 마지막 주 프레임의 준비를 기다립니다.
                 await waitFor(
                   () =>
-                    (!nav.loaderId || loader === nav.loaderId) &&
+                    (!nav.loaderId || loader !== undefined) &&
                     evaluate<boolean>(ready).catch(() => false),
                   { timeout, label: '페이지 열기 (' + url + ')' },
                 );
