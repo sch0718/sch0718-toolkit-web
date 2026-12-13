@@ -40,7 +40,8 @@ export interface SessionAuthFromEnvOptions extends Pick<
 export function defaultDeps(fetchImpl = fetch): SessionDeps {
   return {
     now: Date.now,
-    fetch: fetchImpl,
+    // workerd는 전역 fetch를 객체 메서드로 부르면 Illegal invocation을 내므로 감쌉니다.
+    fetch: (input, init) => fetchImpl(input, init),
     random: (length) => crypto.getRandomValues(new Uint8Array(length)),
     uuid: () => crypto.randomUUID(),
     certs: googleCerts(fetchImpl),

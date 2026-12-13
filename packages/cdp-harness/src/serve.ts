@@ -39,7 +39,8 @@ export async function serveDir(
     try {
       if (await handler?.(req, res, url)) return;
     } catch {
-      res.writeHead(500).end();
+      if (res.headersSent) res.destroy();
+      else res.writeHead(500).end();
       return;
     }
     try {
