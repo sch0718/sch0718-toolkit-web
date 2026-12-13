@@ -95,6 +95,8 @@ importers:
 
   packages/app-update: {}
 
+  packages/cdp-harness: {}
+
   packages/firebase-session:
     dependencies:
       firebase:
@@ -114,7 +116,11 @@ importers:
 
   packages/motion-kit: {}
 
+  packages/offline-pack: {}
+
   packages/seen-store: {}
+
+  packages/sfx-synth: {}
 
   packages/token-check:
     dependencies:

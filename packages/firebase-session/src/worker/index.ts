@@ -47,3 +47,14 @@ export {
   type SocialProviderConfig,
   type SocialLoginOptions,
 } from './social.js';
+export {
+  defaultDeps,
+  errorResponse,
+  isAdmin,
+  normalizeAccount,
+  parseAdminAccounts,
+  sessionAuthFromEnv,
+  type SessionAuthFromEnvOptions,
+  type SessionDeps,
+  type SessionEnv,
+} from './helpers.js';

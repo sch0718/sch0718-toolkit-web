@@ -1,6 +1,6 @@
 # @sch0718/vite-app
 
-서비스마다 되풀이되는 Vite 설정을 모았습니다. PWA 옵션 팩토리(`createPwaOptions`)와 개발 서버 전용 CSP 완화 플러그인(`devCsp`)입니다. `vite`와 `vite-plugin-pwa`는 peer 의존성이라 서비스가 직접 설치합니다.
+서비스마다 되풀이되는 Vite 설정을 모았습니다. PWA 옵션 팩토리(`createPwaOptions`)와 개발 서버 전용 CSP 완화 플러그인(`devCsp`)입니다. Vite 설정에서 쓸 때는 서비스가 필요한 peer 의존성(`vite`·`vite-plugin-pwa`)을 설치합니다.
 
 ## PWA 옵션
 
@@ -80,5 +80,15 @@ interface ImportMetaEnv {
 - 개발 서버에서는 `'dev'`이고 `version.json`을 내지 않습니다. `watchVersion`은 `import.meta.env.PROD`일 때만 켭니다.
 - 서브경로로 둔 이유: 루트 진입점의 선언 파일은 `vite-plugin-pwa` 타입을 참조합니다. PWA를 쓰지 않는 서비스도 타입 검사가 깨지지 않게 따로 뒀습니다(`vite-plugin-pwa`는 선택 peer 의존성).
 - 타입은 `define`으로 넣은 값이라 서비스가 `ImportMetaEnv`에 한 줄 선언합니다. 가상 모듈보다 코드가 적고 시험(Vitest)에서도 `import.meta.env`로 바로 덮어쓸 수 있습니다.
+
+## Vite 없이 버전 id 얻기
+
+```ts
+import { resolveAppVersion } from '@sch0718/vite-app/version';
+
+const version = resolveAppVersion(undefined, process.env, undefined, { dirty: true });
+```
+
+이 진입점은 Node에서 바로 씁니다. `dirty: true`이면 Git의 작업 트리에 변경이 있을 때 커밋 SHA에 빌드 시각을 붙입니다. 인자나 환경변수에서 얻은 id는 그대로 씁니다.
 
 라이선스: [PolyForm Noncommercial 1.0.0](./LICENSE)

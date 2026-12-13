@@ -2,13 +2,12 @@
 // GitHub는 SVG를 <img>로 보여 주므로 스크립트·웹 글꼴 없이 CSS 애니메이션만 쓴다.
 // 색·글꼴·장면 모양은 서비스가 정한다. 여기에는 문자열을 만드는 도구만 둔다.
 
+import { esc, escAttr } from './escape.js';
+
+export { esc } from './escape.js';
+export { helpDocs, type HelpPage } from './help.js';
+
 type Coord = number | string;
-
-export const esc = (s: unknown): string =>
-  String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
-/** 큰따옴표로 감싼 속성값용. `esc`에 더해 `"`도 바꾼다. */
-const escAttr = (s: unknown): string => esc(s).replace(/"/g, '&quot;');
 
 /** 장면 길이 `sceneLength`초를 받아, 장면 `scene`(0부터)이 시작하고 `offset`초 뒤에 움직이게 하는 style 값을 만든다. */
 export const at =

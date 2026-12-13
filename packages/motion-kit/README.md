@@ -33,4 +33,24 @@ const svg = svgDocument({
 - `textWidth`는 글꼴을 읽지 않는 근사입니다(한글 1em, 이모지 1.2em, 그 밖 0.6em). [string-width](https://github.com/sindresorhus/string-width) 같은 터미널 칸 수 라이브러리는 비율이 달라(전각 2칸·반각 1칸) 쓰지 않았습니다.
 - 색·글꼴·카드·단추·지도처럼 서비스마다 모양이 다른 것은 서비스에 둡니다.
 
+## 도움말 글
+
+```ts
+import { helpDocs } from '@sch0718/motion-kit';
+
+const docs = helpDocs({ appName: '랜드마크', cmd: 'yarn build:motion' });
+const page = {
+  id: 'settings',
+  title: '설정',
+  lead: ['설정에서 글자 크기를 바꿀 수 있어요.'],
+  steps: [{ title: '설정 열기', sub: '메뉴에서 설정을 눌러요.' }],
+  tips: [],
+};
+const markdown = docs.markdown(page);
+const index = docs.index([page]);
+const content = docs.content([page]);
+```
+
+`markdown`과 `index`는 `docs/help/`에, `content`는 앱의 도움말 TypeScript 모듈로 씁니다. 도움말 글은 `public/help/img/`의 밝은 테마와 어두운 테마 그림을 참조합니다. `docsBase`를 주면 앱 도움말 팁에서 한 단계 위 문서로 가는 상대 링크(`](../…)`)에 그 주소를 붙입니다.
+
 라이선스: [PolyForm Noncommercial 1.0.0](./LICENSE)

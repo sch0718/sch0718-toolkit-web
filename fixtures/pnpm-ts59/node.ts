@@ -12,3 +12,22 @@ export const row = raw.prepare('SELECT 1 AS n').get();
 db.interleave = true;
 db.failNextBatchAt(0);
 db.close();
+
+// Node에서 쓰는 새 진입점의 선언을 검사합니다.
+import { findChrome, launch, serveDir, waitFor } from '@sch0718/cdp-harness';
+import { helpDocs } from '@sch0718/motion-kit';
+import { writeOfflineList } from '@sch0718/offline-pack/build';
+import { resolveAppVersion } from '@sch0718/vite-app/version';
+
+export const buildVersion: string = resolveAppVersion(undefined, {}, () => 'abc', { dirty: true });
+export const offlineList = () => writeOfflineList({ dir: 'site', skip: /^offline\.json$/ });
+export const chrome: string | null = findChrome();
+export const serve = () => serveDir('site');
+export async function launchCheck() {
+  const browser = await launch();
+  const tab = await browser.newTab();
+  await waitFor(() => tab.evaluate((x: number) => x === 1, 1));
+  await tab.close();
+  await browser.close();
+}
+export const help: string = helpDocs({ appName: '예제', cmd: 'pnpm build:motion' }).index([]);

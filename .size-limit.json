@@ -15,7 +15,7 @@
     "name": "@sch0718/app-update watchVersion",
     "path": "packages/app-update/dist/index.js",
     "import": "{ watchVersion }",
-    "limit": "560 B"
+    "limit": "600 B"
   },
   {
     "name": "@sch0718/firebase-session/client",
@@ -48,5 +48,23 @@
     "path": "packages/kakao-share/dist/index.js",
     "import": "*",
     "limit": "1.2 kB"
+  },
+  {
+    "name": "@sch0718/offline-pack",
+    "path": "packages/offline-pack/dist/index.js",
+    "import": "{ createOfflinePack }",
+    "limit": "1.9 kB"
+  },
+  {
+    "name": "@sch0718/offline-pack/sw",
+    "path": "packages/offline-pack/dist/sw.js",
+    "import": "{ serveOffline }",
+    "limit": "450 B"
+  },
+  {
+    "name": "@sch0718/sfx-synth",
+    "path": "packages/sfx-synth/dist/index.js",
+    "import": "{ render }",
+    "limit": "2.3 kB"
   }
 ]

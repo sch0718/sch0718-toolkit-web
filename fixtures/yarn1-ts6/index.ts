@@ -88,10 +88,63 @@ export const ratio: number = contrast(
 import { watchVersion, type WatchVersionOptions } from '@sch0718/app-update';
 import { appVersion } from '@sch0718/vite-app/app-version';
 
+const offline = createOfflinePack({ prefix: 'compat-offline-', hashHeader: 'x-compat-hash' });
 const versionOptions: WatchVersionOptions = {
   current: 'abc',
+  beforeNotify: async () => (await offline.update()) !== 'failed',
   onUpdate: (reload) => reload(),
   canAutoReload: () => true,
 };
 export const stopVersion: () => void = watchVersion(versionOptions);
 export const versionPlugin: { name: string } = appVersion({ version: 'abc' });
+
+// 번들러 없는 정적 사이트와 Worker 진입점의 선언을 검사합니다.
+import { createOfflinePack, type OfflineState } from '@sch0718/offline-pack';
+import { serveOffline } from '@sch0718/offline-pack/sw';
+import { render, type Sound } from '@sch0718/sfx-synth';
+import { PRESETS } from '@sch0718/sfx-synth/presets';
+import {
+  defaultDeps,
+  errorResponse,
+  isAdmin,
+  normalizeAccount,
+  parseAdminAccounts,
+  sessionAuthFromEnv,
+  type D1Database,
+  type SessionAuth,
+} from '@sch0718/firebase-session/worker';
+
+declare const db: D1Database;
+
+export const offlineState: Promise<OfflineState | null> = offline.state();
+export const worker = () => serveOffline({ prefix: 'compat-offline-', pass: /^api\// });
+const sound: Sound = PRESETS[0]?.sound ?? { layers: [] };
+export const samples: Float32Array = render(sound, { seed: 1 });
+
+const deps = defaultDeps();
+export const adminAccounts: Set<string> = parseAdminAccounts('naver:AbC');
+export const admin: boolean = isAdmin('naver:AbC', normalizeAccount(' NAVER: AbC '));
+export const sessionError: Response = errorResponse(new Error(), deps.log);
+export const sessionFromEnv: SessionAuth = sessionAuthFromEnv({ DB: db }, deps, {
+  sessionHeader: 'X-Compat-Session',
+  redirectUris: ['https://app.test/callback'],
+});
+
+// Node에서 쓰는 새 진입점의 선언을 검사합니다.
+import { findChrome, launch, serveDir, waitFor } from '@sch0718/cdp-harness';
+import { helpDocs } from '@sch0718/motion-kit';
+import { writeOfflineList } from '@sch0718/offline-pack/build';
+import { resolveAppVersion } from '@sch0718/vite-app/version';
+
+export const buildVersion: string = resolveAppVersion(undefined, {}, () => 'abc', { dirty: true });
+export const offlineList = () => writeOfflineList({ dir: 'site', skip: /^offline\.json$/ });
+export const chrome: string | null = findChrome();
+export const serve = () => serveDir('site');
+export async function launchCheck() {
+  const browser = await launch();
+  const tab = await browser.newTab();
+  await waitFor(() => tab.evaluate((x: number) => x === 1, 1));
+  await tab.close();
+  await browser.close();
+}
+export const help: string = helpDocs({ appName: '예제', cmd: 'pnpm build:motion' }).index([]);
