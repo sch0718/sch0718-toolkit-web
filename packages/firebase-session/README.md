@@ -71,6 +71,26 @@ createSessionAuth({
 
 **스키마.** 패키지의 `migrations/0001_users_sessions.sql`을 서비스의 `migrations/`에 복사해 적용합니다. 파일 번호는 서비스가 자기 마이그레이션 순서에 맞춰 정합니다. 서비스 마이그레이션 가운데 맨 앞에 두거나, 적어도 `users(id)`를 참조하는 테이블보다 앞에 둡니다. 앞으로 패키지 스키마가 바뀌면 `firebase-session-NNNN_*.sql` 이름의 새 파일로 내보내고 변경 기록에 적습니다. 서비스는 그 파일도 같은 방식으로 복사해 번호를 붙입니다. 오래된 세션은 Cron에서 `purgeSessions(db, now)`로 지웁니다.
 
+### 환경변수로 세션 인증 만들기
+
+```ts
+import { defaultDeps, errorResponse, sessionAuthFromEnv } from '@sch0718/firebase-session/worker';
+
+const deps = defaultDeps();
+
+// 요청을 처리할 때 Worker 환경값을 넘깁니다.
+const sessions = sessionAuthFromEnv(env, deps, {
+  sessionHeader: 'X-App-Session',
+  redirectUris: ['https://example.com/auth/callback'],
+});
+```
+
+`defaultDeps()`는 isolate의 모듈 최상위에서 한 번 불러 Google 인증서와 소셜 공개키 캐시를 재사용합니다. `sessionAuthFromEnv()`는 `DB`와 로그인 환경값을 받습니다. 허용 목록이 비어 있으면 기본적으로 거절하고, 목록 밖 사용자를 허용하는 기준은 호출자가 `isAllowed`로 넘깁니다.
+
+`errorResponse(error, deps.log)`는 `HttpError`를 JSON 응답으로 바꾸고 인증서 장애에는 503 `certs-unavailable`을 보냅니다. 그 밖의 오류는 이름만 로그에 남기고 500 `internal`을 보냅니다.
+
+관리자 목록은 `isAdmin(env.ADMIN_ACCOUNTS, account)`로 확인합니다. 쉼표로 나눈 항목의 공백을 지우고 이메일은 소문자로 비교합니다. 카카오·네이버 계정 ID는 대소문자를 그대로 비교합니다. 목록 자체가 필요하면 `parseAdminAccounts()`로 읽습니다.
+
 ## 브라우저
 
 ```ts
