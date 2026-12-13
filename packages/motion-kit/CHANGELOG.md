@@ -1,5 +1,11 @@
 # @sch0718/motion-kit
 
+## 0.2.0
+
+### Minor Changes
+
+- [#56](https://github.com/sch0718/sch0718-toolkit-web/pull/56) [`6510433`](https://github.com/sch0718/sch0718-toolkit-web/commit/6510433a160721f7ae113cc400d4bb47d957ebc2) Thanks [@sch0718](https://github.com/sch0718)! - 도움말 글과 목차, 앱 도움말 TypeScript 모듈을 만드는 `helpDocs`를 추가합니다.
+
 ## 0.1.0
 
 ### Minor Changes

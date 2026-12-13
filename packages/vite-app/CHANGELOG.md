@@ -1,5 +1,11 @@
 # @sch0718/vite-app
 
+## 0.3.0
+
+### Minor Changes
+
+- [#56](https://github.com/sch0718/sch0718-toolkit-web/pull/56) [`6510433`](https://github.com/sch0718/sch0718-toolkit-web/commit/6510433a160721f7ae113cc400d4bb47d957ebc2) Thanks [@sch0718](https://github.com/sch0718)! - Vite 없이 버전 id를 구하는 `/version` 진입점과 변경 중인 작업 트리용 접미사를 추가합니다.
+
 ## 0.2.0
 
 ### Minor Changes
