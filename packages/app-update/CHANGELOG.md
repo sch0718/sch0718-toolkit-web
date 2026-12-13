@@ -1,5 +1,11 @@
 # @sch0718/app-update
 
+## 0.3.0
+
+### Minor Changes
+
+- [#56](https://github.com/sch0718/sch0718-toolkit-web/pull/56) [`6510433`](https://github.com/sch0718/sch0718-toolkit-web/commit/6510433a160721f7ae113cc400d4bb47d957ebc2) Thanks [@sch0718](https://github.com/sch0718)! - 새 버전을 알리기 전에 비동기 작업을 기다리는 `beforeNotify`를 추가합니다.
+
 ## 0.2.0
 
 ### Minor Changes
