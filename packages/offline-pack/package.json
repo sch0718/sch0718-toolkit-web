@@ -1,6 +1,6 @@
 {
   "name": "@sch0718/offline-pack",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "정적 사이트의 파일을 받아 오프라인에서 쓰는 도구.",
   "license": "PolyForm-Noncommercial-1.0.0",
   "author": "신춘호 (https://github.com/sch0718)",

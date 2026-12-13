@@ -1,6 +1,6 @@
 {
   "name": "@sch0718/cdp-harness",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "정적 파일 서버와 헤드리스 Chrome 검사를 위한 Node 도구.",
   "license": "PolyForm-Noncommercial-1.0.0",
   "author": "신춘호 (https://github.com/sch0718)",

@@ -1,5 +1,11 @@
 # @sch0718/token-check
 
+## 0.1.1
+
+### Patch Changes
+
+- [#57](https://github.com/sch0718/sch0718-toolkit-web/pull/57) [`c50748e`](https://github.com/sch0718/sch0718-toolkit-web/commit/c50748ee1bdeebed20c8e0a0599098a7c83b512e) Thanks [@sch0718](https://github.com/sch0718)! - 파일 첫머리 `@import …;` 뒤의 `:root`도 토큰 블록으로 읽습니다.
+
 ## 0.1.0
 
 ### Minor Changes
